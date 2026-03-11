@@ -1,0 +1,194 @@
+Scenariusze testow strony SklepCzekolada.pl
+URL: https://sklepczekolada.pl/
+
+TC_HOME_LOAD_001 - poprawne zaladowanie strony glownej
+
+Warunki wstepne:
+- przegladarka internetowa
+- dostep do internetu
+- strona dziala poprawnie
+
+Kroki:
+1. Otworz przegladarke.
+2. Wejdz na adres https://sklepczekolada.pl/.
+3. Poczekaj na zaladowanie strony.
+4. Zamknij baner cookies, jesli jest widoczny.
+
+Rezultat:
+- widoczny logotyp sklepu
+- widoczne pole wyszukiwania produktow
+- widoczny tekst Darmowa dostawa dla zamowien od 399zl
+- brak strony bledu
+
+TC_NAV_CATEGORY_SELECT_002 - przejscie do kategorii Czekolady w pastylkach
+
+Warunki wstepne:
+- strona glowna lub strona kategorii jest dostepna
+
+Kroki:
+1. Wejdz na strone kategorii Czekolady.
+2. Kliknij podkategorie Czekolady w pastylkach (kuwertura).
+3. Poczekaj na zaladowanie listy produktow.
+
+Rezultat:
+- otwiera sie lista produktow z czekoladami w pastylkach
+- widoczne sa marki takie jak Callebaut albo Cacao Barry
+
+TC_FILTER_WEIGHT_APPLY_003 - filtrowanie produktow po wadze 2,5 kg
+
+Warunki wstepne:
+- otwarta strona hurtowni czekolady cukierniczej lub kategorii z filtrami
+
+Kroki:
+1. Otworz strone z filtrami produktow.
+2. W sekcji Waga zaznacz opcje 2,5 kg.
+3. Poczekaj na odswiezenie listy.
+
+Rezultat:
+- filtr 2,5 kg jest zaznaczony
+- na liscie widoczne sa produkty z nazwa zawierajaca 2,5 kg
+
+TC_SEARCH_KEYWORD_USE_004 - wyszukiwanie produktu Callebaut 811
+
+Warunki wstepne:
+- strona glowna lub dowolna podstrona sklepu jest zaladowana
+
+Kroki:
+1. W polu Szukaj produktow wpisz Callebaut 811.
+2. Nacisnij Enter.
+3. Poczekaj na wyniki.
+
+Rezultat:
+- na stronie wynikow widoczny jest produkt powiazany z fraza 811
+- widoczna jest nazwa produktu
+- widoczna jest cena produktu
+
+TC_CART_ADD_PRODUCT_005 - dodanie produktu do koszyka
+
+Warunki wstepne:
+- dostepna karta produktu
+
+Kroki:
+1. Otworz karte produktu Czekolada ciemna belgijska 811NV 54,5% 1 kg Callebaut lub innego produktu.
+2. Dodaj produkt do koszyka.
+3. Przejdz do strony koszyka.
+
+Rezultat:
+- produkt jest widoczny w koszyku
+- widoczna jest poprawna waga produktu
+- widoczna jest cena produktu
+
+TC_CART_FREE_SHIPPING_THRESHOLD_006 - darmowa dostawa po przekroczeniu 399 zl
+
+Warunki wstepne:
+- koszyk jest dostepny
+
+Kroki:
+1. Dodaj do koszyka produkty o lacznej wartosci powyzej 399 zl.
+2. Otworz koszyk.
+3. Sprawdz podsumowanie kosztow.
+
+Rezultat:
+- widoczna jest informacja o darmowej dostawie
+- koszt dostawy wynosi 0,00 zl
+
+TC_AUTH_LOGIN_VALID_007 - logowanie do istniejacego konta
+
+Warunki wstepne:
+- istnieje aktywne konto testowe
+- znany jest poprawny e-mail lub login i haslo
+
+Kroki:
+1. Wejdz na strone Moje konto.
+2. W sekcji logowania wpisz adres e-mail albo login.
+3. Wpisz haslo.
+4. Kliknij Zaloguj sie.
+
+Rezultat:
+- uzytkownik zostaje zalogowany
+- widoczny jest panel klienta lub opcja wylogowania
+
+TC_AUTH_REGISTER_NEW_008 - rejestracja nowego konta uzytkownika
+
+Warunki wstepne:
+- brak zalogowanego uzytkownika
+- dostepny nowy adres e-mail
+
+Kroki:
+1. Wejdz na strone Moje konto.
+2. W sekcji rejestracji wpisz nowy adres e-mail.
+3. Kliknij Zarejestruj sie.
+
+Rezultat:
+- formularz przyjmuje adres e-mail
+- wyswietla sie komunikat o wyslaniu linku do ustawienia hasla albo informacja o e-mailu
+
+TC_CHECKOUT_DELIVERY_LOCKER_009 - wybor dostawy Paczkomat
+
+Warunki wstepne:
+- w koszyku jest co najmniej 1 produkt
+- otwarty checkout
+
+Kroki:
+1. Wypelnij wymagane dane kontaktowe i adresowe.
+2. W sekcji Opcje wysylki wybierz InPost Paczkomaty 24/7.
+
+Rezultat:
+- metoda InPost Paczkomaty 24/7 jest zaznaczona
+- widoczny jest koszt 15,99 zl przy zamowieniu ponizej 399 zl
+
+TC_CHECKOUT_GUEST_FORM_010 - wypelnienie formularza jako gosc
+
+Warunki wstepne:
+- uzytkownik nie jest zalogowany
+- checkout jest otwarty
+
+Kroki:
+1. Wpisz Adres e-mail.
+2. Wybierz Typ klienta: Klient indywidualny.
+3. Wpisz Telefon kontaktowy.
+4. Wpisz Imie.
+5. Wpisz Nazwisko.
+6. Wpisz Adres.
+7. Wpisz Kod pocztowy.
+8. Wpisz Miejscowosc.
+
+Rezultat:
+- pola przyjmuja dane
+- brak komunikatow o bledach walidacji dla poprawnych danych
+
+TC_CHECKOUT_INVOICE_B2B_011 - podanie danych firmy w checkout
+
+Warunki wstepne:
+- checkout jest otwarty
+
+Kroki:
+1. Wybierz Typ klienta: Firma.
+2. Wpisz Adres e-mail.
+3. Wpisz Telefon kontaktowy.
+4. Wpisz Imie i Nazwisko.
+5. Wpisz Adres, Kod pocztowy i Miejscowosc.
+6. Wpisz Nazwa firmy.
+7. Wpisz NIP.
+
+Rezultat:
+- dane firmy sa akceptowane przez formularz
+- brak komunikatow o bledach dla poprawnych danych
+
+TC_ORDER_SUBMIT_PAYMENT_012 - przejscie do finalizacji platnosci
+
+Warunki wstepne:
+- w koszyku jest produkt
+- checkout jest wypelniony poprawnymi danymi
+- wybrana jest metoda dostawy i platnosci
+- jest zgoda na wykonanie prawdziwego zamowienia testowego
+
+Kroki:
+1. Wypelnij formularz checkout.
+2. Wybierz metode dostawy.
+3. Wybierz metode platnosci.
+4. Kliknij Kupuje i place.
+
+Rezultat:
+- nastapi przejscie do kolejnego kroku platnosci lub do strony operatora platnosci
+- nie powinien pojawic sie blad walidacji formularza

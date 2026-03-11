@@ -1,0 +1,9 @@
+{
+    "python.testing.pytestEnabled": true,
+    "python.testing.unittestEnabled": false,
+    "python.testing.cwd": "C:/Users/KsaweryBloch/Testowanie i dokumentowanie aplikacji/Test Case'y/SklepCzekolada.pl",
+    "python.testing.pytestArgs": [
+        "tests"
+    ],
+    "python.envFile": "C:/Users/KsaweryBloch/Testowanie i dokumentowanie aplikacji/Test Case'y/SklepCzekolada.pl/.env"
+}

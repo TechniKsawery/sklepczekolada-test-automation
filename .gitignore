@@ -1,0 +1,7 @@
+.env
+.pytest_cache/
+__pycache__/
+*.pyc
+wynik_pytest_python.txt
+playwright-report/
+test-results/
