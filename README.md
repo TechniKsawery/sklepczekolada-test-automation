@@ -14,7 +14,7 @@ cd SklepCzekolada.pl
 # 2. Utwórz i aktywuj wirtualne środowisko
 python -m venv .venv
 source .venv/bin/activate  # macOS / Linux
-# .\.venv\Scripts\activate  # Windows
+.\.venv\Scripts\activate  # Windows
 
 # 3. Zainstaluj zależności
 pip install pytest pytest-playwright pytest-base-url
