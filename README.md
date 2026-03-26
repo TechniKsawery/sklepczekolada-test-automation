@@ -8,8 +8,8 @@
 
 ```bash
 # 1. Sklonuj repozytorium
-git clone <url-repo>
-cd SklepCzekolada.pl
+git clone https://github.com/TechniKsawery/Test-Case-y-SklepCzekolada.git
+cd Test-Case-y-SklepCzekolada
 
 # 2. Utwórz i aktywuj wirtualne środowisko
 python -m venv .venv
@@ -42,12 +42,12 @@ pytest tests/ -v --browser chromium --headed --slowmo 500
 ## Struktura projektu
 
 ```text
-SklepCzekolada.pl/
+Test-Case-y-SklepCzekolada/
 ├── .env                 # (ignorowany przez git) Hasła i loginy środowiskowe (SHOP_PASSWORD, SHOP_EMAIL)
 ├── pytest.ini           # Konfiguracja środowiska uruchomieniowego i flagi pytest
 ├── README.md            # Dokumentacja i instrukcja obsługi repozytorium (ten dokument)
+├── requirements.txt     # Plik do szybkiej instalacji wymaganych modułów Pythona do testów
 ├── TestCase_SklepCzekolada_realne.txt # Lista założeń i kroków test-case'ów dla wszystkich scenariuszy
-├── Tlumaczenie_Kodu.txt # Szczegółowy podręcznik z dosłownym odczytem mechanicznym i technicznym linijka po linijce każdego elementu w kodzie Pythona
 └── tests/
     └── test_sklepczekolada.py # Kod właściwy operacji i scenariuszy E2E
 ```
