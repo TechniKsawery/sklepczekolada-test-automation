@@ -5,3 +5,4 @@ __pycache__/
 wynik_pytest_python.txt
 playwright-report/
 test-results/
+.moje_notatki/
