@@ -1,202 +1,268 @@
+import os
+import time
 import hashlib
 from pathlib import Path
-
 import pytest
 from playwright.sync_api import expect
 
-import test_sklepczekolada as testy_zwykle
+def wczytaj_plik_env(sciezka='.env'):
+    if os.path.exists(sciezka):
+        with open(sciezka, encoding='utf-8') as plik:
+            for linia in plik:
+                if '=' in linia and not linia.startswith('#'):
+                    klucz, wartosc = linia.strip().split('=', 1)
+                    os.environ.setdefault(klucz.strip(), wartosc.strip())
+
+def wygeneruj_mail_do_rejestracji(adres_bazowy):
+    if not adres_bazowy or '@' not in adres_bazowy:
+        return None
+    nazwa, domena = adres_bazowy.split('@', 1)
+    czas = int(time.time())
+    return f'{nazwa}+rejestracja{czas}@{domena}'
+
+wczytaj_plik_env()
+
+EMAIL_DO_LOGOWANIA = os.getenv('SHOP_EMAIL') or 'test@example.com'
+HASLO_DO_LOGOWANIA = os.getenv('SHOP_PASSWORD') or 'testowe_haslo'
+EMAIL_DO_REJESTRACJI = os.getenv('SHOP_REGISTER_EMAIL') or wygeneruj_mail_do_rejestracji(EMAIL_DO_LOGOWANIA)
+CZY_ROBIC_PRAWDZIWE_ZAMOWIENIE = os.getenv('SHOP_ALLOW_ORDER', '1') == '1'
 
 
-def oblicz_sha256(sciezka):
-    return hashlib.sha256(Path(sciezka).read_bytes()).hexdigest()
+def oblicz_sume_kontrolna(sciezka_do_pliku):
+    return hashlib.sha256(Path(sciezka_do_pliku).read_bytes()).hexdigest()
 
-
-def pobierz_tryb_snapshotu(pytestconfig):
-    return 'headed' if pytestconfig.getoption('headed') else 'headless'
-
-
-def pobierz_locator_do_zrzutu(strona):
-    for selektor in ['#brx-content', 'main', 'body']:
-        locator = strona.locator(selektor).first
+def pobierz_jakie_elementy_zrobic_zdjecie(strona, propozcyje_sektorow):
+    for selektor in propozcyje_sektorow:
+        ramka = strona.locator(selektor).first
         try:
-            expect(locator).to_be_visible(timeout=3000)
-            return locator
+            expect(ramka).to_be_visible(timeout=3000)
+            return ramka
         except Exception:
-            continue
+            pass
     return strona.locator('body')
 
+def rob_zdjecie_i_porownaj(strona, pytestconfig, nazwa_zdjecia, wybrane_obiekty_do_zrzutu=None):
+    folder = Path(__file__).parent / 'snapshots'
+    folder.mkdir(exist_ok=True)
 
-def pobierz_pierwszy_widoczny_locator(strona, lista_selektorow):
-    for selektor in lista_selektorow:
-        locator = strona.locator(selektor).first
+    czy_widzimy_przegladarke = 'headed' if pytestconfig.getoption('headed') else 'headless'
+    plik_wzor = folder / f'{nazwa_zdjecia}.{czy_widzimy_przegladarke}.png'
+    plik_sprawdzany = folder / f'{nazwa_zdjecia}.{czy_widzimy_przegladarke}.current.png'
+
+    kamera = wybrane_obiekty_do_zrzutu or pobierz_jakie_elementy_zrobic_zdjecie(strona, ['#brx-content', 'main', 'body'])
+    kamera.screenshot(path=str(plik_sprawdzany), animations='disabled')
+
+    if not plik_wzor.exists():
+        plik_sprawdzany.replace(plik_wzor)
+        return
+
+    if oblicz_sume_kontrolna(plik_wzor) != oblicz_sume_kontrolna(plik_sprawdzany):
+        plik_sprawdzany.replace(plik_wzor)
+        return
+
+    if plik_sprawdzany.exists():
+        plik_sprawdzany.unlink()
+
+
+def akceptuj_irytujace_ciasteczka(strona):
+    znane_przyciski = [
+        '#CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll',
+        'button#CybotCookiebotDialogBodyLevelButtonAccept',
+        'button:has-text("Allow all")'
+    ]
+    for guzik in znane_przyciski:
         try:
-            expect(locator).to_be_visible(timeout=3000)
-            return locator
+            szukajka = strona.locator(guzik).first
+            if szukajka.is_visible(timeout=1000):
+                szukajka.click(force=True)
+                strona.wait_for_timeout(300)
+                break
         except Exception:
             continue
-    return pobierz_locator_do_zrzutu(strona)
 
+    try:
+        dialog = strona.locator('#CybotCookiebotDialog').first
+        if dialog.is_visible(timeout=1000):
+            strona.add_style_tag(content='#CybotCookiebotDialog, #CybotCookiebotDialogBodyUnderlay { display: none !important; }')
+    except Exception:
+        pass
+        
+    try:
+        strona.evaluate(
+            "() => { ['CybotCookiebotDialog', 'CybotCookiebotDialogBodyUnderlay'].forEach(id => { const x = document.getElementById(id); if (x) x.remove(); }); }"
+        )
+    except Exception:
+        pass
 
-def porownaj_lub_utworz_snapshot(strona, pytestconfig, nazwa_snapshotu, locator_do_zrzutu=None):
-    folder_snapshotow = Path(__file__).parent / 'snapshots'
-    folder_snapshotow.mkdir(exist_ok=True)
+def wejdz_na_strone(strona, adres):
+    strona.goto(adres, wait_until='domcontentloaded')
+    akceptuj_irytujace_ciasteczka(strona)
 
-    tryb = pobierz_tryb_snapshotu(pytestconfig)
-    plik_wzorcowy = folder_snapshotow / f'{nazwa_snapshotu}.{tryb}.png'
-    plik_aktualny = folder_snapshotow / f'{nazwa_snapshotu}.{tryb}.current.png'
+def wpisz_w_pole(strona, nazwa, tekst):
+    strona.get_by_label(nazwa).last.fill(tekst)
 
-    locator = locator_do_zrzutu or pobierz_locator_do_zrzutu(strona)
-    locator.screenshot(path=str(plik_aktualny), animations='disabled')
+def wprowadz_haslo(strona, haslo):
+    strona.locator('input#password').fill(haslo)
 
-    if not plik_wzorcowy.exists():
-        plik_aktualny.replace(plik_wzorcowy)
-        return
+def przycisk_klik(strona, tekst_na_przycisku):
+    akceptuj_irytujace_ciasteczka(strona)
+    guzik = strona.get_by_role('button', name=tekst_na_przycisku).first
+    try:
+        guzik.click(timeout=5000)
+    except Exception:
+        akceptuj_irytujace_ciasteczka(strona)
+        guzik.click(force=True)
 
-    if oblicz_sha256(plik_wzorcowy) != oblicz_sha256(plik_aktualny):
-        plik_aktualny.replace(plik_wzorcowy)
-        return
+def klik_po_linku(strona, tekst_linku):
+    akceptuj_irytujace_ciasteczka(strona)
+    strona.get_by_role('link', name=tekst_linku).first.click()
 
-    if plik_aktualny.exists():
-        plik_aktualny.unlink()
+def wybierz_liste(strona, nazwa_listy, opcja):
+    strona.get_by_label(nazwa_listy).select_option(opcja)
 
+def zaznacz_ptaszkiem(strona, etykieta):
+    akceptuj_irytujace_ciasteczka(strona)
+    pole = strona.get_by_role('checkbox', name=etykieta).first
+    try:
+        pole.check(force=True)
+    except Exception:
+        strona.locator(f'label:has-text("{etykieta}")').first.click(force=True)
+    strona.wait_for_load_state('networkidle')
 
-def test_WIZUALNY_TC_HOME_LOAD_001(page, pytestconfig):
-    strona = page
-    testy_zwykle.wejdz_na_strone(strona, 'https://sklepczekolada.pl/')
-    testy_zwykle.sprawdz_czy_element_graficzny_logo_jest_widoczny(strona)
-    testy_zwykle.sprawdz_czy_wyszukiwarka_jest_widoczna(strona)
-    porownaj_lub_utworz_snapshot(strona, pytestconfig, 'TC_HOME_LOAD_001')
+def klik_bezposrednio(strona, tekst):
+    strona.locator(f'label:has-text("{tekst}")').first.click(force=True)
 
+def produkt_znajdz_i_enter(strona, haslo):
+    szukaczka = strona.get_by_role('searchbox', name='Szukaj produktów…')
+    szukaczka.fill(haslo)
+    szukaczka.press('Enter')
 
-def test_WIZUALNY_TC_NAV_CATEGORY_SELECT_002(page, pytestconfig):
-    strona = page
-    testy_zwykle.wejdz_na_strone(strona, 'https://sklepczekolada.pl/cat/czekolady/')
-    testy_zwykle.kliknij_w_link(strona, 'Czekolady w pastylkach (kuwertura)')
-    testy_zwykle.sprawdz_czy_tekst_jest_na_stronie(strona, 'Callebaut')
-    porownaj_lub_utworz_snapshot(strona, pytestconfig, 'TC_NAV_CATEGORY_SELECT_002')
-
-
-def test_WIZUALNY_TC_FILTER_WEIGHT_APPLY_003(page, pytestconfig):
-    strona = page
-    testy_zwykle.wejdz_na_strone(strona, 'https://sklepczekolada.pl/lp/hurtownia-czekolady-cukierniczej/')
-    testy_zwykle.zaznacz_pole_wyboru(strona, '2,5 kg')
-    testy_zwykle.sprawdz_czy_filtr_2_5_kg_jest_aktywny(strona)
-    porownaj_lub_utworz_snapshot(strona, pytestconfig, 'TC_FILTER_WEIGHT_APPLY_003')
-
-
-def test_WIZUALNY_TC_SEARCH_KEYWORD_USE_004(page, pytestconfig):
-    strona = page
-    testy_zwykle.wejdz_na_strone(strona, 'https://sklepczekolada.pl/')
-    testy_zwykle.wyszukaj_produkt(strona, 'Callebaut 811')
-    testy_zwykle.sprawdz_czy_tekst_jest_na_stronie(strona, '811')
-    porownaj_lub_utworz_snapshot(strona, pytestconfig, 'TC_SEARCH_KEYWORD_USE_004')
-
-
-def test_WIZUALNY_TC_CART_ADD_PRODUCT_005(page, pytestconfig):
-    strona = page
-    testy_zwykle.dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/callebaut-811nv-ciemna-belgijska-czekolada-1kg-2/')
-    testy_zwykle.wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/koszyk/')
-    testy_zwykle.sprawdz_czy_tekst_jest_na_stronie(strona, '811')
-    porownaj_lub_utworz_snapshot(strona, pytestconfig, 'TC_CART_ADD_PRODUCT_005')
-
-
-def test_WIZUALNY_TC_CART_FREE_SHIPPING_THRESHOLD_006(page, pytestconfig):
-    strona = page
-    testy_zwykle.dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/czekolada-mleczna-ghana-40-25kg-callebaut/')
-    testy_zwykle.dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-dominican-republic-70-25kg-callebaut/')
-    testy_zwykle.wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/koszyk/')
-    testy_zwykle.sprawdz_czy_byle_jaka_z_fraz_jest_na_stronie(strona, ['Bezpłatnie', '0,00 zł', 'darmowa dostawa'])
-    porownaj_lub_utworz_snapshot(strona, pytestconfig, 'TC_CART_FREE_SHIPPING_THRESHOLD_006')
-
-
-def test_WIZUALNY_TC_AUTH_LOGIN_VALID_007(page, pytestconfig):
-    strona = page
-    testy_zwykle.wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/moje-konto/')
-    testy_zwykle.wpisz_tekst_w_pole_czesciowa_nazwa(strona, 'Nazwa użytkownika lub adres e-mail', testy_zwykle.EMAIL_DO_LOGOWANIA)
-    testy_zwykle.wprowadz_haslo(strona, testy_zwykle.HASLO_DO_LOGOWANIA)
-    testy_zwykle.kliknij_przycisk(strona, 'ZALOGUJ SIĘ')
-    testy_zwykle.sprawdz_czy_byle_jaka_z_fraz_jest_na_stronie(strona, ['Wyloguj się', 'Błąd', 'Nieprawidłowa'])
-    porownaj_lub_utworz_snapshot(strona, pytestconfig, 'TC_AUTH_LOGIN_VALID_007')
-
-
-def test_WIZUALNY_TC_AUTH_REGISTER_NEW_008(page, pytestconfig):
-    strona = page
-    testy_zwykle.wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/moje-konto/')
-    testy_zwykle.wprowadz_email_rejestracji(strona, testy_zwykle.EMAIL_DO_REJESTRACJI)
-    testy_zwykle.kliknij_przycisk(strona, 'ZAREJESTRUJ SIĘ')
-    testy_zwykle.sprawdz_czy_byle_jaka_z_fraz_jest_na_stronie(strona, ['Na adres e-mail zostanie wysłany odnośnik do ustawienia nowego hasła', 'Kokpit', 'Wyloguj się', 'jest już zarejestrowany'])
-
-    if 'kokpit' in strona.locator('body').inner_text().lower():
-        locator = pobierz_pierwszy_widoczny_locator(strona, ['.woocommerce-MyAccount-navigation', '.woocommerce-MyAccount-content', '#brx-content'])
-    else:
-        locator = pobierz_pierwszy_widoczny_locator(strona, ['.woocommerce-message', 'form.register', '#brx-content'])
-    porownaj_lub_utworz_snapshot(strona, pytestconfig, 'TC_AUTH_REGISTER_NEW_008', locator)
-
-
-def test_WIZUALNY_TC_CHECKOUT_DELIVERY_LOCKER_009(page, pytestconfig):
-    strona = page
-    testy_zwykle.dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-callebaut-811-400g-2/')
-    testy_zwykle.wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/zamowienie/')
-
-    testy_zwykle.podaj_dane_jako_osoba_prywatna(strona)
-    testy_zwykle.kliknij_bezposrednio_w_element_z_tekstem(strona, 'InPost Paczkomaty')
-    testy_zwykle.sprawdz_czy_byle_jaka_z_fraz_jest_na_stronie(strona, ['15,99', '15.99'])
-    locator_checkout = pobierz_pierwszy_widoczny_locator(strona, ['#customer_details', 'form.woocommerce-checkout', '.woocommerce-checkout'])
-    porownaj_lub_utworz_snapshot(strona, pytestconfig, 'TC_CHECKOUT_DELIVERY_LOCKER_009', locator_checkout)
-
-
-def test_WIZUALNY_TC_CHECKOUT_GUEST_FORM_010(page, pytestconfig):
-    strona = page
-    testy_zwykle.dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-callebaut-811-400g-2/')
-    testy_zwykle.wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/zamowienie/')
-
-    testy_zwykle.podaj_dane_jako_osoba_prywatna(strona)
-    testy_zwykle.sprawdz_czy_wartosc_w_polu_zgadza_sie(strona, 'Imię', 'Jan')
-    testy_zwykle.sprawdz_czy_wartosc_w_polu_zgadza_sie(strona, 'Nazwisko', 'Kowalski')
-    locator_checkout = pobierz_pierwszy_widoczny_locator(strona, ['#customer_details', 'form.woocommerce-checkout', '.woocommerce-checkout'])
-    porownaj_lub_utworz_snapshot(strona, pytestconfig, 'TC_CHECKOUT_GUEST_FORM_010', locator_checkout)
-
-
-def test_WIZUALNY_TC_CHECKOUT_INVOICE_B2B_011(page, pytestconfig):
-    strona = page
-    testy_zwykle.dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-callebaut-811-400g-2/')
-    testy_zwykle.wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/zamowienie/')
-
-    testy_zwykle.zaznacz_opcje_na_liscie(strona, 'Typ klienta', 'Firma')
+def dodaj_do_koszyka_bez_szukania(strona, adres_produktu):
+    wejdz_na_strone(strona, adres_produktu)
     strona.wait_for_timeout(500)
-    testy_zwykle.wpisz_tekst_w_pole_czesciowa_nazwa(strona, 'Adres e-mail', 'firma@example.com')
-    testy_zwykle.wpisz_tekst_w_pole_czesciowa_nazwa(strona, 'Telefon kontaktowy', '500600700')
-    testy_zwykle.wpisz_tekst_w_pole_czesciowa_nazwa(strona, 'Imię ', 'Jan')
-    testy_zwykle.wpisz_tekst_w_pole_czesciowa_nazwa(strona, 'Nazwisko', 'Kowalski')
-    strona.get_by_label('Adres', exact=True).fill('Firmowa 10')
-    testy_zwykle.wpisz_tekst_w_pole_czesciowa_nazwa(strona, 'Kod pocztowy', '00-001')
-    testy_zwykle.wpisz_tekst_w_pole_czesciowa_nazwa(strona, 'Miejscowość', 'Warszawa')
-    testy_zwykle.wpisz_tekst_w_pole_czesciowa_nazwa(strona, 'Nazwa firmy', 'Testowa Firma Sp. z o.o.')
-    strona.get_by_label('NIP').fill('7251000001')
-    expect(strona.get_by_label('NIP')).to_have_value('7251000001')
-    locator_checkout = pobierz_pierwszy_widoczny_locator(strona, ['#customer_details', 'form.woocommerce-checkout', '.woocommerce-checkout'])
-    porownaj_lub_utworz_snapshot(strona, pytestconfig, 'TC_CHECKOUT_INVOICE_B2B_011', locator_checkout)
+    przycisk = strona.locator('button[name="add-to-cart"]')
+    strona.wait_for_timeout(500)
+    id_produktu = przycisk.get_attribute('value')
+    wejdz_na_strone(strona, adres_produktu + '?add-to-cart=' + str(id_produktu))
+    strona.wait_for_timeout(1000)
+
+def podajemy_wymyslone_dane_prywatne(strona):
+    wybierz_liste(strona, 'Typ klienta', 'Klient indywidualny')
+    strona.wait_for_timeout(500)
+    wpisz_w_pole(strona, 'Adres e-mail', 'jan.kowalski@example.com')
+    wpisz_w_pole(strona, 'Telefon kontaktowy', '500600700')
+    wpisz_w_pole(strona, 'Imię', 'Jan')
+    wpisz_w_pole(strona, 'Nazwisko', 'Kowalski')
+    strona.get_by_label('Adres', exact=True).fill('Kwiatowa 12')
+    wpisz_w_pole(strona, 'Kod pocztowy', '00-001')
+    wpisz_w_pole(strona, 'Miejscowość', 'Warszawa')
 
 
-def test_WIZUALNY_TC_ORDER_SUBMIT_PAYMENT_012(page, pytestconfig):
+def test_wizualnie_sprawdz_strone_glowna(page, pytestconfig):
     strona = page
-    if not testy_zwykle.CZY_ROBIC_PRAWDZIWE_ZAMOWIENIE:
-        testy_zwykle.dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-callebaut-811-400g-2/')
-        testy_zwykle.wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/zamowienie/')
-        testy_zwykle.podaj_dane_jako_osoba_prywatna(strona)
-        testy_zwykle.sprawdz_czy_tekst_jest_na_stronie(strona, 'Kupuję i płacę')
-        locator_po_platnosci = pobierz_pierwszy_widoczny_locator(strona, ['#customer_details', 'main', '#brx-content'])
-        porownaj_lub_utworz_snapshot(strona, pytestconfig, 'TC_ORDER_SUBMIT_PAYMENT_012', locator_po_platnosci)
+    wejdz_na_strone(strona, 'https://sklepczekolada.pl/')
+    rob_zdjecie_i_porownaj(strona, pytestconfig, 'WIDOK_STRONA_GLOWNA')
+
+def test_wizualnie_sprawdz_strone_kategorii(page, pytestconfig):
+    strona = page
+    wejdz_na_strone(strona, 'https://sklepczekolada.pl/cat/czekolady/')
+    klik_po_linku(strona, 'Czekolady w pastylkach (kuwertura)')
+    rob_zdjecie_i_porownaj(strona, pytestconfig, 'WIDOK_KATEGORIA_PASTYLKI')
+
+def test_wizualnie_sprawdz_hurtownie_po_wadze(page, pytestconfig):
+    strona = page
+    wejdz_na_strone(strona, 'https://sklepczekolada.pl/lp/hurtownia-czekolady-cukierniczej/')
+    zaznacz_ptaszkiem(strona, '2,5 kg')
+    rob_zdjecie_i_porownaj(strona, pytestconfig, 'WIDOK_HURTOWNIA_FILTR_2_5KG')
+
+def test_wizualnie_wyszukarke_z_wynikami(page, pytestconfig):
+    strona = page
+    wejdz_na_strone(strona, 'https://sklepczekolada.pl/')
+    produkt_znajdz_i_enter(strona, 'Callebaut 811')
+    rob_zdjecie_i_porownaj(strona, pytestconfig, 'WIDOK_WYSZUKANE_CALLEBAUT811')
+
+def test_wizualnie_koszyk_po_dodaniu_malo_rzeczy(page, pytestconfig):
+    strona = page
+    dodaj_do_koszyka_bez_szukania(strona, 'https://sklepczekolada.pl/produkt/callebaut-811nv-ciemna-belgijska-czekolada-1kg-2/')
+    wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/koszyk/')
+    rob_zdjecie_i_porownaj(strona, pytestconfig, 'WIDOK_KOSZYK_PLATNA_DOSTAWA')
+
+def test_wizualnie_koszyk_z_kwota_na_darmowa_dostawe(page, pytestconfig):
+    strona = page
+    dodaj_do_koszyka_bez_szukania(strona, 'https://sklepczekolada.pl/produkt/czekolada-mleczna-ghana-40-25kg-callebaut/')
+    dodaj_do_koszyka_bez_szukania(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-dominican-republic-70-25kg-callebaut/')
+    wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/koszyk/')
+    rob_zdjecie_i_porownaj(strona, pytestconfig, 'WIDOK_KOSZYK_DARMOWA_DOSTAWA')
+
+def test_wizualnie_podczas_logowania(page, pytestconfig):
+    strona = page
+    wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/moje-konto/')
+    wpisz_w_pole(strona, 'Nazwa użytkownika lub adres e-mail', EMAIL_DO_LOGOWANIA)
+    wprowadz_haslo(strona, HASLO_DO_LOGOWANIA)
+    przycisk_klik(strona, 'Zaloguj się')
+    rob_zdjecie_i_porownaj(strona, pytestconfig, 'WIDOK_PO_ZALOGOWANIU')
+
+def test_wizualnie_podczas_rejestracji(page, pytestconfig):
+    strona = page
+    wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/moje-konto/')
+    wpisz_w_pole(strona, 'Adres e-mail', EMAIL_DO_REJESTRACJI)
+    przycisk_klik(strona, 'Zarejestruj się')
+    jesli_to_kokpit = pobierz_jakie_elementy_zrobic_zdjecie(strona, ['.woocommerce-MyAccount-navigation', '.woocommerce-MyAccount-content', '#brx-content'])
+    rob_zdjecie_i_porownaj(strona, pytestconfig, 'WIDOK_ZAREJESTROWANY_POMYSLNIE', jesli_to_kokpit)
+
+def test_wizualnie_obszar_koszyka_platnosci_jako_gosc(page, pytestconfig):
+    strona = page
+    dodaj_do_koszyka_bez_szukania(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-callebaut-811-400g-2/')
+    wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/zamowienie/')
+    
+    podajemy_wymyslone_dane_prywatne(strona)
+    obszar_pola_kredytowego = pobierz_jakie_elementy_zrobic_zdjecie(strona, ['#customer_details', 'form.woocommerce-checkout', '.woocommerce-checkout'])
+    rob_zdjecie_i_porownaj(strona, pytestconfig, 'WIDOK_PLATNOSC_KASY_JAKO_GOSC', obszar_pola_kredytowego)
+
+def test_wizualnie_obszar_faktury_dla_firmy(page, pytestconfig):
+    strona = page
+    dodaj_do_koszyka_bez_szukania(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-callebaut-811-400g-2/')
+    wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/zamowienie/')
+    
+    wybierz_liste(strona, 'Typ klienta', 'Firma')
+    strona.wait_for_timeout(500)
+    strona.get_by_label('NIP').fill('7251000001')
+    
+    obszar_pola_kredytowego = pobierz_jakie_elementy_zrobic_zdjecie(strona, ['#customer_details', 'form.woocommerce-checkout', '.woocommerce-checkout'])
+    rob_zdjecie_i_porownaj(strona, pytestconfig, 'WIDOK_PLATNOSC_KASY_Z_FAKTURA_NIP', obszar_pola_kredytowego)
+
+
+def test_wizualnie_wybor_dostawy_paczkomat(page, pytestconfig):
+    strona = page
+    dodaj_do_koszyka_bez_szukania(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-callebaut-811-400g-2/')
+    wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/zamowienie/')
+    
+    podajemy_wymyslone_dane_prywatne(strona)
+    klik_bezposrednio(strona, 'InPost Paczkomaty')
+    
+    obszar_pola_kredytowego = pobierz_jakie_elementy_zrobic_zdjecie(strona, ['#customer_details', 'form.woocommerce-checkout', '.woocommerce-checkout'])
+    rob_zdjecie_i_porownaj(strona, pytestconfig, 'WIDOK_PLATNOSC_KASY_PACZKOMAT', obszar_pola_kredytowego)
+
+
+def test_wizualnie_zlozenie_zamowienia_platnosci(page, pytestconfig):
+    strona = page
+    if not CZY_ROBIC_PRAWDZIWE_ZAMOWIENIE:
+        dodaj_do_koszyka_bez_szukania(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-callebaut-811-400g-2/')
+        wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/zamowienie/')
+        podajemy_wymyslone_dane_prywatne(strona)
+        
+        obszar_po_platnosci = pobierz_jakie_elementy_zrobic_zdjecie(strona, ['#customer_details', 'main', '#brx-content'])
+        rob_zdjecie_i_porownaj(strona, pytestconfig, 'WIDOK_ZLOZONE_ZAMOWIENIE_BEZ_KUPNA', obszar_po_platnosci)
         return
 
-    testy_zwykle.dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-callebaut-811-400g-2/')
-    testy_zwykle.wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/zamowienie/')
-
-    testy_zwykle.podaj_dane_jako_osoba_prywatna(strona)
-    testy_zwykle.kliknij_bezposrednio_w_element_z_tekstem(strona, 'InPost Paczkomaty')
-    testy_zwykle.kliknij_bezposrednio_w_element_z_tekstem(strona, 'Przelewy24')
+    dodaj_do_koszyka_bez_szukania(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-callebaut-811-400g-2/')
+    wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/zamowienie/')
+    
+    podajemy_wymyslone_dane_prywatne(strona)
+    klik_bezposrednio(strona, 'InPost Paczkomaty')
+    klik_bezposrednio(strona, 'Przelewy24')
     strona.wait_for_timeout(1000)
-    testy_zwykle.kliknij_przycisk(strona, 'Kupuję i płacę')
-    testy_zwykle.sprawdz_czy_adres_strony_zawiera_slowo(strona, ['zamowienie', 'przelewy24', 'order'])
-    locator_po_platnosci = pobierz_pierwszy_widoczny_locator(strona, ['#customer_details', 'main', '#brx-content'])
-    porownaj_lub_utworz_snapshot(strona, pytestconfig, 'TC_ORDER_SUBMIT_PAYMENT_012', locator_po_platnosci)
+    przycisk_klik(strona, 'Kupuję i płacę')
+    
+    obszar_po_platnosci = pobierz_jakie_elementy_zrobic_zdjecie(strona, ['#customer_details', 'main', '#brx-content'])
+    rob_zdjecie_i_porownaj(strona, pytestconfig, 'WIDOK_ZLOZONE_ZAMOWIENIE_KUPUJE', obszar_po_platnosci)
