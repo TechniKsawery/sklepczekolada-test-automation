@@ -25,18 +25,23 @@ playwright install chromium
 
 ## Uruchamianie testów
 
+### ✅ Zalecana komenda — 12 testów z widocznym oknem przeglądarki
+
 ```bash
-# Wszystkie testy (w tle, bez okna)
-pytest tests/ -v --browser chromium
+.venv\Scripts\python.exe -m pytest tests/ -v --headed --slowmo 500
+```
 
-# Pojedynczy plik
-pytest tests/test_sklepczekolada.py -v --browser chromium
+> Przeglądarka Chromium jest już ustawiona w `pytest.ini`, więc nie trzeba jej podawać w komendzie.
+> Podanie `--browser chromium` **drugi raz** w komendzie uruchomiłoby każdy test dwukrotnie (24 zamiast 12).
 
-# Pojedynczy test
-pytest tests/test_sklepczekolada.py::test_TC_HOME_LOAD_001_poprawne_zaladowanie_strony_glownej -v --browser chromium
+### Inne przydatne komendy
 
-# Z widoczną przeglądarką (headed mode) i delikatnym opóźnieniem
-pytest tests/ -v --browser chromium --headed --slowmo 500
+```bash
+# Wszystkie testy bez okna przeglądarki (szybciej)
+.venv\Scripts\python.exe -m pytest tests/ -v
+
+# Pojedynczy test z oknem
+.venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_HOME_LOAD_001_poprawne_zaladowanie_strony_glownej -v --headed
 ```
 
 ## Struktura projektu

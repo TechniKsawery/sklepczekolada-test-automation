@@ -1,3 +1,5 @@
+
+
 import os
 import time
 import pytest
@@ -22,7 +24,7 @@ wczytaj_plik_env()
 
 EMAIL_DO_LOGOWANIA = os.getenv('SHOP_EMAIL') or 'test@example.com'
 HASLO_DO_LOGOWANIA = os.getenv('SHOP_PASSWORD') or 'testowe_haslo'
-EMAIL_DO_REJESTRACJI = os.getenv('SHOP_REGISTER_EMAIL') or wygeneruj_mail_do_rejestracji(EMAIL_DO_LOGOWANIA)
+# Email do rejestracji jest generowany wewnątrz każdego testu, żeby był unikalny per-uruchomienie.
 CZY_ROBIC_PRAWDZIWE_ZAMOWIENIE = os.getenv('SHOP_ALLOW_ORDER', '1') == '1'
 
 
@@ -96,7 +98,6 @@ def kliknij_przycisk(strona, tekst_na_przycisku):
     try:
         przycisk.click(timeout=5000)
     except Exception:
-        # Awaryjnie usuwamy nakladke cookies i wymuszamy klik, gdy overlay przechwytuje pointer events.
         zaakceptuj_ciasteczka_jesli_widoczne(strona)
         przycisk.click(force=True)
 
@@ -164,8 +165,8 @@ def sprawdz_czy_filtr_2_5_kg_jest_aktywny(strona):
 
 
 def sprawdz_czy_w_koszyku_sa_produkty_do_progu_darmowej_dostawy(strona):
-    sprawdz_czy_tekst_jest_na_stronie(strona, 'Ghana 40%')
-    sprawdz_czy_tekst_jest_na_stronie(strona, 'Dominican Republic 70%')
+    sprawdz_czy_tekst_jest_na_stronie(strona, 'Strong')
+    sprawdz_czy_tekst_jest_na_stronie(strona, '811')
 
 
 def dodaj_produkt_do_koszyka(strona, adres_produktu):
@@ -197,7 +198,9 @@ def potwierdz_brak_bledow_w_podanych_danych(strona):
     sprawdz_czy_nie_ma_bledu_w_polu(strona, 'Kod pocztowy')
     sprawdz_czy_nie_ma_bledu_w_polu(strona, 'Miejscowość')
 
-
+# ---------------------------------------------------------------------------
+# TC_HOME_LOAD_001 - poprawne zaladowanie strony glownej
+# ---------------------------------------------------------------------------
 def test_TC_HOME_LOAD_001_poprawne_zaladowanie_strony_glownej(page):
     strona = page
     wejdz_na_strone(strona, 'https://sklepczekolada.pl/')
@@ -206,7 +209,9 @@ def test_TC_HOME_LOAD_001_poprawne_zaladowanie_strony_glownej(page):
     sprawdz_czy_tekst_jest_na_stronie(strona, 'Darmowa dostawa dla zamówień od 399zł')
     sprawdz_czy_nie_ma_strony_bledu(strona)
 
-
+# ---------------------------------------------------------------------------
+# TC_NAV_CATEGORY_SELECT_002 - przejscie do kategorii Czekolady w pastylkach
+# ---------------------------------------------------------------------------
 def test_TC_NAV_CATEGORY_SELECT_002_przejscie_do_kategorii_czekolady_w_pastylkach(page):
     strona = page
     wejdz_na_strone(strona, 'https://sklepczekolada.pl/cat/czekolady/')
@@ -214,7 +219,9 @@ def test_TC_NAV_CATEGORY_SELECT_002_przejscie_do_kategorii_czekolady_w_pastylkac
     sprawdz_czy_tekst_jest_na_stronie(strona, 'Callebaut')
     sprawdz_czy_tekst_jest_na_stronie(strona, 'Cacao Barry')
 
-
+# ---------------------------------------------------------------------------
+# TC_FILTER_WEIGHT_APPLY_003 - filtrowanie produktow po wadze 2,5 kg
+# ---------------------------------------------------------------------------
 def test_TC_FILTER_WEIGHT_APPLY_003_filtrowanie_produktow_po_wadze_2_5_kg(page):
     strona = page
     wejdz_na_strone(strona, 'https://sklepczekolada.pl/lp/hurtownia-czekolady-cukierniczej/')
@@ -222,7 +229,9 @@ def test_TC_FILTER_WEIGHT_APPLY_003_filtrowanie_produktow_po_wadze_2_5_kg(page):
     sprawdz_czy_filtr_2_5_kg_jest_aktywny(strona)
     sprawdz_czy_tekst_jest_na_stronie(strona, '2,5 kg')
 
-
+# ---------------------------------------------------------------------------
+# TC_SEARCH_KEYWORD_USE_004 - wyszukiwanie produktu Callebaut 811
+# ---------------------------------------------------------------------------
 def test_TC_SEARCH_KEYWORD_USE_004_wyszukiwanie_produktu_callebaut_811(page):
     strona = page
     wejdz_na_strone(strona, 'https://sklepczekolada.pl/')
@@ -231,7 +240,9 @@ def test_TC_SEARCH_KEYWORD_USE_004_wyszukiwanie_produktu_callebaut_811(page):
     sprawdz_czy_tekst_jest_na_stronie(strona, 'Callebaut')
     sprawdz_czy_tekst_jest_na_stronie(strona, 'zł')
 
-
+# ---------------------------------------------------------------------------
+# TC_CART_ADD_PRODUCT_005 - dodanie produktu do koszyka
+# ---------------------------------------------------------------------------
 def test_TC_CART_ADD_PRODUCT_005_dodanie_produktu_do_koszyka(page):
     strona = page
     dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/callebaut-811nv-ciemna-belgijska-czekolada-1kg-2/')
@@ -240,16 +251,20 @@ def test_TC_CART_ADD_PRODUCT_005_dodanie_produktu_do_koszyka(page):
     sprawdz_czy_tekst_jest_na_stronie(strona, '1 kg')
     sprawdz_czy_tekst_jest_na_stronie(strona, 'zł')
 
-
+# ---------------------------------------------------------------------------
+# TC_CART_FREE_SHIPPING_THRESHOLD_006 - darmowa dostawa po przekroczeniu 399 zl
+# ---------------------------------------------------------------------------
 def test_TC_CART_FREE_SHIPPING_THRESHOLD_006_weryfikacja_darmowej_dostawy_powyzej_399_zl(page):
     strona = page
-    dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/czekolada-mleczna-ghana-40-25kg-callebaut/')
-    dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-dominican-republic-70-25kg-callebaut/')
+    dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/callebaut-strong-70-gorzka-belgijska-czekolada-2-5-kg-2/')
+    dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/callebaut-811nv-deserowa-belgijska-czekolada-25kg-2/')
     wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/koszyk/')
     sprawdz_czy_w_koszyku_sa_produkty_do_progu_darmowej_dostawy(strona)
     sprawdz_czy_byle_jaka_z_fraz_jest_na_stronie(strona, ['Bezpłatnie', '0,00 zł', '0.00zł', '0.00 zł', 'darmowa dostawa'])
 
-
+# ---------------------------------------------------------------------------
+# TC_AUTH_LOGIN_VALID_007 - logowanie do istniejacego konta
+# ---------------------------------------------------------------------------
 def test_TC_AUTH_LOGIN_VALID_007_logowanie_do_istniejacego_konta(page):
     strona = page
     wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/moje-konto/')
@@ -258,15 +273,20 @@ def test_TC_AUTH_LOGIN_VALID_007_logowanie_do_istniejacego_konta(page):
     kliknij_przycisk(strona, 'ZALOGUJ SIĘ')
     sprawdz_czy_byle_jaka_z_fraz_jest_na_stronie(strona, ['Wyloguj się', 'Błąd', 'Nieprawidłowa'])
 
-
+# ---------------------------------------------------------------------------
+# TC_AUTH_REGISTER_NEW_008 - rejestracja nowego konta uzytkownika
+# ---------------------------------------------------------------------------
 def test_TC_AUTH_REGISTER_NEW_008_rejestracja_nowego_konta_uzytkownika(page):
     strona = page
+    email_do_rejestracji = os.getenv('SHOP_REGISTER_EMAIL') or wygeneruj_mail_do_rejestracji(EMAIL_DO_LOGOWANIA)
     wejdz_na_strone(strona, 'https://sklepczekolada.pl/sklep/moje-konto/')
-    wprowadz_email_rejestracji(strona, EMAIL_DO_REJESTRACJI)
+    wprowadz_email_rejestracji(strona, email_do_rejestracji)
     kliknij_przycisk(strona, 'ZAREJESTRUJ SIĘ')
-    sprawdz_czy_byle_jaka_z_fraz_jest_na_stronie(strona, ['Na adres e-mail zostanie wysłany odnośnik do ustawienia nowego hasła', 'Kokpit', 'Wyloguj się', 'jest już zarejestrowany'])
+    sprawdz_czy_byle_jaka_z_fraz_jest_na_stronie(strona, ['Na adres e-mail zostanie wysłany odnośnik do ustawienia nowego hasła', 'Kokpit', 'Wyloguj się'])
 
-
+# ---------------------------------------------------------------------------
+# TC_CHECKOUT_DELIVERY_LOCKER_009 - wybor dostawy Paczkomat
+# ---------------------------------------------------------------------------
 def test_TC_CHECKOUT_DELIVERY_LOCKER_009_wybor_dostawy_paczkomat(page):
     strona = page
     dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-callebaut-811-400g-2/')
@@ -276,7 +296,9 @@ def test_TC_CHECKOUT_DELIVERY_LOCKER_009_wybor_dostawy_paczkomat(page):
     kliknij_bezposrednio_w_element_z_tekstem(strona, 'InPost Paczkomaty')
     sprawdz_czy_byle_jaka_z_fraz_jest_na_stronie(strona, ['15,99', '15.99'])
 
-
+# ---------------------------------------------------------------------------
+# TC_CHECKOUT_GUEST_FORM_010 - wypelnienie formularza jako gosc
+# ---------------------------------------------------------------------------
 def test_TC_CHECKOUT_GUEST_FORM_010_wypelnienie_formularza_jako_gosc(page):
     strona = page
     dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-callebaut-811-400g-2/')
@@ -289,7 +311,9 @@ def test_TC_CHECKOUT_GUEST_FORM_010_wypelnienie_formularza_jako_gosc(page):
     expect(strona.get_by_label('Adres', exact=True)).to_have_value('Kwiatowa 12')
     potwierdz_brak_bledow_w_podanych_danych(strona)
 
-
+# ---------------------------------------------------------------------------
+# TC_CHECKOUT_INVOICE_B2B_011 - podanie danych firmy do faktury VAT
+# ---------------------------------------------------------------------------
 def test_TC_CHECKOUT_INVOICE_B2B_011_dodanie_danych_do_faktury_vat(page):
     strona = page
     dodaj_produkt_do_koszyka(strona, 'https://sklepczekolada.pl/produkt/czekolada-ciemna-callebaut-811-400g-2/')
@@ -313,7 +337,9 @@ def test_TC_CHECKOUT_INVOICE_B2B_011_dodanie_danych_do_faktury_vat(page):
     strona.wait_for_timeout(500)
     expect(strona.get_by_label('NIP')).to_have_value('7251000001')
 
-
+# ---------------------------------------------------------------------------
+# TC_ORDER_SUBMIT_PAYMENT_012 - przejscie do finalizacji platnosci
+# ---------------------------------------------------------------------------
 def test_TC_ORDER_SUBMIT_PAYMENT_012_zlozenie_zamowienia_i_przekierowanie_do_platnosci(page):
     strona = page
     if not CZY_ROBIC_PRAWDZIWE_ZAMOWIENIE:
