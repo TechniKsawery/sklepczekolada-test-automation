@@ -44,6 +44,46 @@ playwright install chromium
 .venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_HOME_LOAD_001_poprawne_zaladowanie_strony_glownej -v --headed
 ```
 
+### Komendy: pojedynczy test (gotowe do skopiowania)
+
+```bash
+# TC_HOME_LOAD_001
+.venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_HOME_LOAD_001_poprawne_zaladowanie_strony_glownej -v --headed --slowmo 500
+
+# TC_NAV_CATEGORY_SELECT_002
+.venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_NAV_CATEGORY_SELECT_002_przejscie_do_kategorii_czekolady_w_pastylkach -v --headed --slowmo 500
+
+# TC_FILTER_WEIGHT_APPLY_003
+.venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_FILTER_WEIGHT_APPLY_003_filtrowanie_produktow_po_wadze_2_5_kg -v --headed --slowmo 500
+
+# TC_SEARCH_KEYWORD_USE_004
+.venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_SEARCH_KEYWORD_USE_004_wyszukiwanie_produktu_callebaut_811 -v --headed --slowmo 500
+
+# TC_CART_ADD_PRODUCT_005
+.venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_CART_ADD_PRODUCT_005_dodanie_produktu_do_koszyka -v --headed --slowmo 500
+
+# TC_CART_FREE_SHIPPING_THRESHOLD_006
+.venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_CART_FREE_SHIPPING_THRESHOLD_006_weryfikacja_darmowej_dostawy_powyzej_399_zl -v --headed --slowmo 500
+
+# TC_AUTH_LOGIN_VALID_007
+.venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_AUTH_LOGIN_VALID_007_logowanie_do_istniejacego_konta -v --headed --slowmo 500
+
+# TC_AUTH_REGISTER_NEW_008
+.venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_AUTH_REGISTER_NEW_008_rejestracja_nowego_konta_uzytkownika -v --headed --slowmo 500
+
+# TC_CHECKOUT_DELIVERY_LOCKER_009
+.venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_CHECKOUT_DELIVERY_LOCKER_009_wybor_dostawy_paczkomat -v --headed --slowmo 500
+
+# TC_CHECKOUT_GUEST_FORM_010
+.venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_CHECKOUT_GUEST_FORM_010_wypelnienie_formularza_jako_gosc -v --headed --slowmo 500
+
+# TC_CHECKOUT_INVOICE_B2B_011
+.venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_CHECKOUT_INVOICE_B2B_011_dodanie_danych_do_faktury_vat -v --headed --slowmo 500
+
+# TC_ORDER_SUBMIT_PAYMENT_012
+.venv\Scripts\python.exe -m pytest tests/test_sklepczekolada.py::test_TC_ORDER_SUBMIT_PAYMENT_012_zlozenie_zamowienia_i_przekierowanie_do_platnosci -v --headed --slowmo 500
+```
+
 ## Struktura projektu
 
 ```text
