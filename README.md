@@ -49,7 +49,7 @@ Test logowania korzysta ze zmiennych `SHOP_EMAIL` i `SHOP_PASSWORD`. Możesz ust
 ```dotenv
 SHOP_EMAIL=twoj-adres@example.com
 SHOP_PASSWORD=twoje-haslo
-SHOP_ALLOW_ORDER=1
+SHOP_ALLOW_ORDER=0
 ```
 
 Plik `.env` jest ignorowany przez Git — nie dodawaj do repozytorium prawdziwych danych logowania. Bez podanych danych logowania test używa wartości przykładowych, które nie muszą pozwolić na zalogowanie.
@@ -157,7 +157,7 @@ The login test uses the `SHOP_EMAIL` and `SHOP_PASSWORD` environment variables. 
 ```dotenv
 SHOP_EMAIL=your-email@example.com
 SHOP_PASSWORD=your-password
-SHOP_ALLOW_ORDER=1
+SHOP_ALLOW_ORDER=0
 ```
 
 The `.env` file is ignored by Git; do not commit real credentials. If no login credentials are provided, the test uses example values that may not allow a successful login.
