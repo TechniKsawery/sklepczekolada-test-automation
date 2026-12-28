@@ -40,17 +40,39 @@ playwright install chromium
 
 ## Konfiguracja
 
-Ustaw zmienne w środowisku albo w pliku `.env`, który Git ignoruje:
+Testy czytają ustawienia ze zmiennych środowiskowych. Pliku `.env` nie wczytują.
 
-```dotenv
-SHOP_EMAIL=twoj-adres@example.com
-SHOP_PASSWORD=twoje-haslo
-SHOP_ALLOW_ORDER=0
+```bash
+# Linux / macOS
+export SHOP_EMAIL="twoj-adres@example.com"
+export SHOP_PASSWORD="twoje-haslo"
+```
+
+```powershell
+# Windows PowerShell
+$env:SHOP_EMAIL = "twoj-adres@example.com"
+$env:SHOP_PASSWORD = "twoje-haslo"
 ```
 
 Bez danych logowania test używa wartości przykładowych, które nie muszą zadziałać.
 
-> ⚠️ **Test 012 może złożyć prawdziwe zamówienie.** Domyślnie `SHOP_ALLOW_ORDER` to `0`: test sprawdza tylko formularz i zatrzymuje się przed przyciskiem „Kupuję i płacę”. Ustaw `1` tylko wtedy, gdy naprawdę chcesz złożyć zamówienie.
+> ⚠️ **Domyślnie test 012 nie finalizuje zamówienia.** Wypełnia formularz i zatrzymuje się przed przyciskiem „Kupuję i płacę”.
+
+Aby włączyć finalizację, ustaw `SHOP_ALLOW_ORDER=1`. Test złoży wtedy prawdziwe zamówienie w działającym sklepie, które może tam zostać jako nieopłacone, nawet jeśli nie zapłacisz.
+
+```bash
+# Linux / macOS
+SHOP_ALLOW_ORDER=1 python -m pytest "tests/test_sklepczekolada.py::test_TC_ORDER_SUBMIT_PAYMENT_012_zlozenie_zamowienia_i_przekierowanie_do_platnosci"
+```
+
+```powershell
+# Windows PowerShell
+$env:SHOP_ALLOW_ORDER = "1"
+python -m pytest "tests/test_sklepczekolada.py::test_TC_ORDER_SUBMIT_PAYMENT_012_zlozenie_zamowienia_i_przekierowanie_do_platnosci"
+Remove-Item Env:SHOP_ALLOW_ORDER
+```
+
+Test 008 przy każdym uruchomieniu rejestruje w sklepie nowe konto.
 
 ## Uruchamianie
 
