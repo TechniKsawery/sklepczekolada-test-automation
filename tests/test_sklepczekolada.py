@@ -25,7 +25,7 @@ wczytaj_plik_env()
 EMAIL_DO_LOGOWANIA = os.getenv('SHOP_EMAIL') or 'test@example.com'
 HASLO_DO_LOGOWANIA = os.getenv('SHOP_PASSWORD') or 'testowe_haslo'
 # Email do rejestracji jest generowany wewnątrz każdego testu, żeby był unikalny per-uruchomienie.
-CZY_ROBIC_PRAWDZIWE_ZAMOWIENIE = os.getenv('SHOP_ALLOW_ORDER', '1') == '1'
+CZY_ROBIC_PRAWDZIWE_ZAMOWIENIE = os.getenv('SHOP_ALLOW_ORDER', '0') == '1'
 
 
 def wejdz_na_strone(strona, adres):
